@@ -7,10 +7,14 @@ import {
 } from 'recharts';
 import { 
   Users, AlertCircle, ShieldAlert, Clock, Radio, Settings,
-  CheckCircle2, Compass, AlertTriangle, UserCheck, Activity
+  CheckCircle2, Compass, AlertTriangle, UserCheck, Activity, LogOut
 } from 'lucide-react';
 
-export const AdminLayout: React.FC = () => {
+interface AdminLayoutProps {
+  onLogout?: () => void;
+}
+
+export const AdminLayout: React.FC<AdminLayoutProps> = ({ onLogout }) => {
   const { 
     tourists, 
     incidents, 
@@ -120,6 +124,15 @@ export const AdminLayout: React.FC = () => {
               NODE ONLINE [BLOCK #192,845]
             </div>
           </div>
+          {onLogout && (
+            <button 
+              onClick={onLogout}
+              className="p-2 bg-slate-800 border border-slate-700 hover:border-red-500 hover:text-red-400 rounded-xl transition-all cursor-pointer text-slate-400"
+              title="Log Out"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          )}
         </div>
       </header>
 

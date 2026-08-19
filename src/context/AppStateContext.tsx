@@ -69,12 +69,66 @@ export interface TravelTimelineItem {
   status: 'completed' | 'upcoming' | 'current';
 }
 
+export interface Authority {
+  id: string;
+  name: string;
+  avatar: string;
+  role: string;
+  badgeNumber: string;
+  zone: string;
+  status: 'Active' | 'Inactive';
+}
+
+export interface RiskZone {
+  id: string;
+  name: string;
+  riskLevel: 'Safe' | 'Caution' | 'Danger';
+  coordinates: { lat: number; lng: number };
+  radius: number; // in meters
+  description: string;
+}
+
+export interface AuditLog {
+  id: string;
+  action: string;
+  category: 'Login' | 'User' | 'RiskZone' | 'Incident' | 'Admin' | 'Blockchain';
+  actor: string;
+  timestamp: string;
+  details: string;
+}
+
+export interface SystemApiStatus {
+  maps: 'Online' | 'Offline';
+  weather: 'Online' | 'Offline';
+  ai: 'Online' | 'Offline';
+  blockchain: 'Online' | 'Offline';
+  database: 'Online' | 'Offline';
+  mapsLatency: number;
+  weatherLatency: number;
+  aiLatency: number;
+  blockchainLatency: number;
+  databaseLatency: number;
+}
+
 interface AppState {
   tourists: Tourist[];
+  setTourists: React.Dispatch<React.SetStateAction<Tourist[]>>;
   incidents: IncidentReport[];
+  setIncidents: React.Dispatch<React.SetStateAction<IncidentReport[]>>;
   sosRequests: SOSRequest[];
+  setSosRequests: React.Dispatch<React.SetStateAction<SOSRequest[]>>;
   alerts: AlertNotification[];
   timelineItems: TravelTimelineItem[];
+  
+  // Admin entities
+  authorities: Authority[];
+  setAuthorities: React.Dispatch<React.SetStateAction<Authority[]>>;
+  riskZones: RiskZone[];
+  setRiskZones: React.Dispatch<React.SetStateAction<RiskZone[]>>;
+  auditLogs: AuditLog[];
+  setAuditLogs: React.Dispatch<React.SetStateAction<AuditLog[]>>;
+  systemApiStatus: SystemApiStatus;
+  setSystemApiStatus: React.Dispatch<React.SetStateAction<SystemApiStatus>>;
   
   // Simulated Tourist App Context
   currentUser: Tourist | null;
@@ -117,6 +171,14 @@ interface AppState {
   dispatchIncident: (id: string) => void;
   verifyTouristIdentity: (touristId: string) => void;
   
+  // Admin functions
+  addRiskZone: (zone: Omit<RiskZone, 'id'>) => void;
+  editRiskZone: (id: string, zone: Partial<RiskZone>) => void;
+  removeRiskZone: (id: string) => void;
+  toggleUserStatus: (id: string, role: 'tourist' | 'authority') => void;
+  changeUserRole: (id: string, currentRole: 'tourist' | 'authority', newRole: string) => void;
+  addAuditLog: (action: string, category: AuditLog['category'], actor: string, details: string) => void;
+  
   // System preferences
   themeMode: 'Professional' | 'Modern' | 'Minimal' | 'Glassmorphic';
   setThemeMode: (theme: 'Professional' | 'Modern' | 'Minimal' | 'Glassmorphic') => void;
@@ -127,6 +189,7 @@ interface AppState {
 }
 
 const AppStateContext = createContext<AppState | undefined>(undefined);
+
 
 // Initial Seed Data
 const initialTourists: Tourist[] = [
@@ -255,7 +318,133 @@ const initialTimeline: TravelTimelineItem[] = [
   { id: 'TL5', title: 'Vatican Museums Visit', date: 'Aug 04', time: '09:30 AM', location: 'Vatican City', status: 'upcoming' }
 ];
 
+const initialAuthorities: Authority[] = [
+  {
+    id: 'A001',
+    name: 'Officer Marcus',
+    avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150',
+    role: 'Police Officer',
+    badgeNumber: 'PD-8829',
+    zone: 'Trevi Fountain',
+    status: 'Active'
+  },
+  {
+    id: 'A002',
+    name: 'Officer Davis',
+    avatar: 'https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=150',
+    role: 'Police Officer',
+    badgeNumber: 'PD-1102',
+    zone: 'Colosseum Area',
+    status: 'Active'
+  },
+  {
+    id: 'A003',
+    name: 'Officer Chen',
+    avatar: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=150',
+    role: 'Response Dispatcher',
+    badgeNumber: 'PD-4491',
+    zone: 'Command Center',
+    status: 'Active'
+  },
+  {
+    id: 'A004',
+    name: 'Officer Lopez',
+    avatar: 'https://images.unsplash.com/photo-1508214751196-bcfd4ca60f91?w=150',
+    role: 'Response Dispatcher',
+    badgeNumber: 'PD-3058',
+    zone: 'Command Center',
+    status: 'Inactive'
+  }
+];
+
+const initialRiskZones: RiskZone[] = [
+  {
+    id: 'Z001',
+    name: 'Trevi Fountain Hotspot',
+    riskLevel: 'Caution',
+    coordinates: { lat: 41.9009, lng: 12.4833 },
+    radius: 200,
+    description: 'Active pickpocket syndicate targeting tourists.'
+  },
+  {
+    id: 'Z002',
+    name: 'Colosseum Security Zone',
+    riskLevel: 'Safe',
+    coordinates: { lat: 41.8902, lng: 12.4922 },
+    radius: 300,
+    description: 'High presence of police patrol. Secure.'
+  },
+  {
+    id: 'Z003',
+    name: 'Spanish Steps Corridor',
+    riskLevel: 'Caution',
+    coordinates: { lat: 41.9056, lng: 12.4823 },
+    radius: 150,
+    description: 'Moderate pickpocket incidents reported in peak hours.'
+  },
+  {
+    id: 'Z004',
+    name: 'Esquilino Alleyways',
+    riskLevel: 'Danger',
+    coordinates: { lat: 41.8955, lng: 12.5050 },
+    radius: 250,
+    description: 'Dark alleys, multiple violent harassment incidents logged.'
+  },
+  {
+    id: 'Z005',
+    name: 'Vatican Plaza',
+    riskLevel: 'Safe',
+    coordinates: { lat: 41.9022, lng: 12.4539 },
+    radius: 250,
+    description: 'Strict government security check. Very safe.'
+  }
+];
+
+const initialAuditLogs: AuditLog[] = [
+  {
+    id: 'LOG101',
+    action: 'System Init',
+    category: 'Admin',
+    actor: 'System Daemon',
+    timestamp: new Date(Date.now() - 36000000).toISOString(),
+    details: 'SafeTour AI platforms engine initialization completed. Node active.'
+  },
+  {
+    id: 'LOG102',
+    action: 'Admin Login',
+    category: 'Login',
+    actor: 'admin@safetour.ai',
+    timestamp: new Date(Date.now() - 30000000).toISOString(),
+    details: 'Successful login. Role: SYSTEM_ADMINISTRATOR. Source IP: 192.168.1.45.'
+  },
+  {
+    id: 'LOG103',
+    action: 'Zone Warning Adjusted',
+    category: 'RiskZone',
+    actor: 'admin@safetour.ai',
+    timestamp: new Date(Date.now() - 25000000).toISOString(),
+    details: 'Esquilino Alleyways danger boundaries updated, geofence trigger radius scaled to 250m.'
+  },
+  {
+    id: 'LOG104',
+    action: 'Identity Checked',
+    category: 'Blockchain',
+    actor: 'Officer Marcus',
+    timestamp: new Date(Date.now() - 15000000).toISOString(),
+    details: 'Verified Sarah Connor passport US94837582 and stored crypt hash on Polygon block #192,845.'
+  },
+  {
+    id: 'LOG105',
+    action: 'Incident Dispatched',
+    category: 'Incident',
+    actor: 'Officer Chen',
+    timestamp: new Date(Date.now() - 5000000).toISOString(),
+    details: 'Dispatched emergency squad PD-8829 to Spanish Steps for report INC001.'
+  }
+];
+
 export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+
   const [tourists, setTourists] = useState<Tourist[]>(initialTourists);
   const [alerts, setAlerts] = useState<AlertNotification[]>(initialAlerts);
   const [timelineItems] = useState<TravelTimelineItem[]>(initialTimeline);
@@ -266,6 +455,23 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [themeMode, setThemeMode] = useState<'Professional' | 'Modern' | 'Minimal' | 'Glassmorphic'>('Glassmorphic');
   const [darkMode, setDarkMode] = useState<boolean>(true);
   const [appLanguage, setAppLanguage] = useState<string>('English');
+
+  // Admin states
+  const [authorities, setAuthorities] = useState<Authority[]>(initialAuthorities);
+  const [riskZones, setRiskZones] = useState<RiskZone[]>(initialRiskZones);
+  const [auditLogs, setAuditLogs] = useState<AuditLog[]>(initialAuditLogs);
+  const [systemApiStatus, setSystemApiStatus] = useState<SystemApiStatus>({
+    maps: 'Online',
+    weather: 'Online',
+    ai: 'Online',
+    blockchain: 'Online',
+    database: 'Online',
+    mapsLatency: 42,
+    weatherLatency: 124,
+    aiLatency: 88,
+    blockchainLatency: 156,
+    databaseLatency: 12
+  });
 
   // Safety Modes state
   const [safetyModes, setSafetyModes] = useState({
@@ -530,13 +736,92 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setAlerts(prev => [blockAlert, ...prev]);
   };
 
+  // Admin Actions Implementation
+  const addAuditLog = (action: string, category: AuditLog['category'], actor: string, details: string) => {
+    const newLog: AuditLog = {
+      id: `LOG${Math.floor(100 + Math.random() * 900)}`,
+      action,
+      category,
+      actor,
+      timestamp: new Date().toISOString(),
+      details
+    };
+    setAuditLogs(prev => [newLog, ...prev]);
+  };
+
+  const addRiskZone = (zone: Omit<RiskZone, 'id'>) => {
+    const newZone: RiskZone = {
+      ...zone,
+      id: `Z${Math.floor(100 + Math.random() * 900)}`
+    };
+    setRiskZones(prev => [...prev, newZone]);
+    addAuditLog('Zone Created', 'RiskZone', 'admin@safetour.ai', `Created zone "${zone.name}" with risk: ${zone.riskLevel}`);
+  };
+
+  const editRiskZone = (id: string, updatedFields: Partial<RiskZone>) => {
+    setRiskZones(prev => prev.map(z => z.id === id ? { ...z, ...updatedFields } : z));
+    const target = riskZones.find(z => z.id === id);
+    addAuditLog('Zone Updated', 'RiskZone', 'admin@safetour.ai', `Updated fields for zone "${target?.name || id}": ${Object.keys(updatedFields).join(', ')}`);
+  };
+
+  const removeRiskZone = (id: string) => {
+    const target = riskZones.find(z => z.id === id);
+    setRiskZones(prev => prev.filter(z => z.id !== id));
+    addAuditLog('Zone Deleted', 'RiskZone', 'admin@safetour.ai', `Removed zone "${target?.name || id}"`);
+  };
+
+  const toggleUserStatus = (id: string, role: 'tourist' | 'authority') => {
+    if (role === 'tourist') {
+      setTourists(prev => prev.map(t => {
+        if (t.id === id) {
+          const newStatus = t.activeStatus === 'Active' ? 'Offline' : 'Active';
+          addAuditLog('User Status Toggle', 'User', 'admin@safetour.ai', `Set tourist "${t.name}" active status to ${newStatus}`);
+          return { ...t, activeStatus: newStatus };
+        }
+        return t;
+      }));
+    } else {
+      setAuthorities(prev => prev.map(a => {
+        if (a.id === id) {
+          const newStatus = a.status === 'Active' ? 'Inactive' : 'Active';
+          addAuditLog('User Status Toggle', 'User', 'admin@safetour.ai', `Set authority "${a.name}" active status to ${newStatus}`);
+          return { ...a, status: newStatus };
+        }
+        return a;
+      }));
+    }
+  };
+
+  const changeUserRole = (id: string, currentRole: 'tourist' | 'authority', newRole: string) => {
+    if (currentRole === 'authority') {
+      setAuthorities(prev => prev.map(a => {
+        if (a.id === id) {
+          addAuditLog('User Role Updated', 'User', 'admin@safetour.ai', `Changed authority "${a.name}" role to "${newRole}"`);
+          return { ...a, role: newRole };
+        }
+        return a;
+      }));
+    }
+  };
+
   return (
     <AppStateContext.Provider value={{
       tourists,
+      setTourists,
       incidents,
+      setIncidents,
       sosRequests,
+      setSosRequests,
       alerts,
       timelineItems,
+      authorities,
+      setAuthorities,
+      riskZones,
+      setRiskZones,
+      auditLogs,
+      setAuditLogs,
+      systemApiStatus,
+      setSystemApiStatus,
       currentUser,
       setCurrentUser,
       simulatedZone,
@@ -552,6 +837,12 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       resolveIncident,
       dispatchIncident,
       verifyTouristIdentity,
+      addRiskZone,
+      editRiskZone,
+      removeRiskZone,
+      toggleUserStatus,
+      changeUserRole,
+      addAuditLog,
       themeMode,
       setThemeMode,
       darkMode,

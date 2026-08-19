@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { 
-  Shield, Globe, Radio, CheckCircle, Smartphone, Monitor, ChevronRight, 
+  Shield, Globe, Radio, CheckCircle, ChevronRight, 
   MapPin, ShieldAlert, Cpu, Award, Zap, HelpCircle, Send 
 } from 'lucide-react';
 
 interface LandingPageProps {
-  onNavigate: (portal: 'tourist' | 'admin') => void;
+  onNavigate: (portal: 'select-role') => void;
 }
 
 export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
@@ -114,19 +114,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
         {/* Portal Access buttons */}
         <div className="flex items-center gap-2">
           <button 
-            onClick={() => onNavigate('tourist')}
-            className="flex items-center gap-1.5 px-4 py-2 border border-slate-800 rounded-xl text-xs font-bold bg-slate-900 text-slate-200 hover:bg-slate-850 hover:border-slate-700 transition-all cursor-pointer"
+            onClick={() => onNavigate('select-role')}
+            className="flex items-center gap-1.5 px-5 py-2.5 bg-gradient-to-r from-blue-600 to-emerald-500 hover:from-blue-500 hover:to-emerald-400 rounded-xl text-xs font-bold text-white transition-all cursor-pointer shadow-lg shadow-blue-600/10 hover:scale-105"
           >
-            <Smartphone className="w-3.5 h-3.5 text-blue-400" />
-            Tourist Portal
-          </button>
-          
-          <button 
-            onClick={() => onNavigate('admin')}
-            className="flex items-center gap-1.5 px-4 py-2 bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-600 rounded-xl text-xs font-bold text-white transition-all cursor-pointer shadow-lg shadow-blue-600/10"
-          >
-            <Monitor className="w-3.5 h-3.5 text-emerald-400" />
-            Admin Center
+            Get Started / Login <ChevronRight className="w-3.5 h-3.5" />
           </button>
         </div>
       </nav>
@@ -152,17 +143,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
 
           <div className="flex flex-col sm:flex-row justify-center items-center gap-3 pt-4">
             <button 
-              onClick={() => onNavigate('tourist')}
-              className="w-full sm:w-auto px-6 py-3.5 rounded-xl font-bold text-xs bg-blue-600 hover:bg-blue-500 text-white transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xl shadow-blue-600/10 group"
+              onClick={() => onNavigate('select-role')}
+              className="w-full sm:w-auto px-8 py-4 rounded-xl font-bold text-xs bg-gradient-to-r from-blue-600 to-emerald-500 hover:from-blue-500 hover:to-emerald-400 text-white transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xl shadow-blue-600/15 group hover:scale-105"
             >
-              Launch Tourist App <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-all" />
-            </button>
-            
-            <button 
-              onClick={() => onNavigate('admin')}
-              className="w-full sm:w-auto px-6 py-3.5 rounded-xl font-bold text-xs bg-slate-900 border border-slate-800 text-slate-200 hover:bg-slate-850 hover:border-slate-700 transition-all flex items-center justify-center gap-2 cursor-pointer"
-            >
-              Enter Incident Command center
+              Get Started / Login <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-all" />
             </button>
           </div>
         </div>
